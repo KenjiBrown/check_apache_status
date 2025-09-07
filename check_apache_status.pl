@@ -82,6 +82,12 @@ $options->arg(
   required => 0,
 );
 
+$options->arg(
+  spec     => 'full_scoreboard|F',
+  help     => 'Full scoreboard detail',
+  required => 0,
+);
+
 $options->getopts();
 
 # if socket timed out or http code >= 500
@@ -166,12 +172,21 @@ if ($response->is_success) {
     $plugin->plugin_exit( UNKNOWN, "No status information found at ".$response->base );
   }
 
-  $ReqPerSec = $1;
+  $ReqPerSec   = $1;
   $BytesPerSec = $2;
   $BusyWorkers = $3;
   $IdleWorkers = $4;
-  $OpenSlots   = ($5 =~ tr/[._]//);
-
+  $OpenSlots   = ($5 =~ tr/.//);
+  $Waiting     = ($5 =~ tr/_//);
+  $Starting    = ($5 =~ tr/S//);
+  $Reading     = ($5 =~ tr/R//);
+  $Writing     = ($5 =~ tr/W//);
+  $Keepalive   = ($5 =~ tr/K//);
+  $DNSLookup   = ($5 =~ tr/D//);
+  $Closing     = ($5 =~ tr/C//);
+  $Logging     = ($5 =~ tr/L//);
+  $Gracefully  = ($5 =~ tr/G//);
+  $Idle        = ($5 =~ tr/I//);
   $response->content =~ /(?s).*BytesPerReq:\s([0-9\.]+)/;
   $BytesPerReq = $1;
   unless ($BytesPerReq) {
@@ -180,6 +195,19 @@ if ($response->is_success) {
 
   $output = 'OpenSlots:'.$OpenSlots.' BusyWorkers:'.$BusyWorkers.' IdleWorkers:'.$IdleWorkers.
     ' ReqPerSec:'.$ReqPerSec.' BytesPerSec:'.$BytesPerSec.' BytesPerReq:'.$BytesPerReq;
+  if (defined($options->full_scoreboard)) {
+    $output = $output.
+              ' Waiting:'.$Waiting.
+              ' Starting:'.$Starting.
+              ' Reading:'.$Reading.
+              ' Writing:'.$Writing.
+              ' Keepalive:'.$Keepalive.
+              ' DNSLookup:'.$DNSLookup.
+              ' Closing:'.$Closing.
+              ' Logging:'.$Logging.
+              ' Gracefully:'.$Gracefully.
+              ' Idle:'.$Idle;
+  } 
 
   $plugin->add_perfdata(
     label => 'OpenSlots',
@@ -222,6 +250,80 @@ if ($response->is_success) {
     uom   => B,
     threshold => $threshold_BytesPerReq,
   );
+
+  if (defined($options->full_scoreboard)) {
+  
+    $plugin->add_perfdata(
+      label => 'Waiting',
+      value => $Waiting,
+      uom   => q{},
+      #threshold => $threshold_Waiting,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Starting',
+      value => $Starting,
+      uom   => q{},
+      #threshold => $threshold_Starting,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Reading',
+      value => $Reading,
+      uom   => q{},
+      #threshold => $threshold_Reading,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Writing',
+      value => $Writing,
+      uom   => q{},
+      #threshold => $threshold_Writing,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Keepalive',
+      value => $Keepalive,
+      uom   => q{},
+      #threshold => $threshold_Keepalive,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'DNSLookup',
+      value => $DNSLookup,
+      uom   => q{},
+      #threshold => $threshold_DNSLookup,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Closing',
+      value => $Closing,
+      uom   => q{},
+      #threshold => $threshold_Closing,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Logging',
+      value => $Logging,
+      uom   => q{},
+      #threshold => $threshold_Logging,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Gracefully',
+      value => $Gracefully,
+      uom   => q{},
+      #threshold => $threshold_Gracefully,
+    );
+  
+    $plugin->add_perfdata(
+      label => 'Idle',
+      value => $Idle,
+      uom   => q{},
+      #threshold => $threshold_Idle,
+    );
+  
+  }
 
 
   my @thresholds = (
